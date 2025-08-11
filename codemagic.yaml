@@ -1,27 +1,36 @@
 workflows:
-  ios-workflow:
-    name: iOS build
+  blender-ios:
+    name: Blender iOS Build
+    max_build_duration: 120
     instance_type: mac_mini_m1
-    max_build_duration: 60
     environment:
+      xcode: latest
       vars:
-        XCODE_PROJECT: "MyApp.xcodeproj"        # replace with your project path
-        XCODE_SCHEME: "MyApp"                   # replace with your scheme name
         APPLE_ID: $APPLE_ID
         APP_SPECIFIC_PASSWORD: $APP_SPECIFIC_PASSWORD
-      xcode: latest
     scripts:
       - name: Install dependencies
         script: |
-          brew install cmake ninja
-          # Add more dependency setup here
-      - name: Build iOS
+          brew install cmake ninja python git
+          # Any extra libs Blender needs
+      - name: Configure with CMake
         script: |
+          mkdir -p build_ios
+          cd build_ios
+          cmake .. \
+            -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
+            -DWITH_OPENGL=OFF \
+            -DWITH_VULKAN_BACKEND=OFF
+      - name: Build Xcode project
+        script: |
+          cd build_ios
           xcodebuild \
-            -project "$XCODE_PROJECT" \
-            -scheme "$XCODE_SCHEME" \
-            -sdk iphoneos \
+            -scheme ALL_BUILD \
             -configuration Release \
-            archive -archivePath $PWD/build/MyApp.xcarchive
+            -destination 'generic/platform=iOS' \
+            build
     artifacts:
-      - build/MyApp.xcarchive
+      - build_ios/Release-iphoneos/**/*
