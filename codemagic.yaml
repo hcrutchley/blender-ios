@@ -1,0 +1,27 @@
+workflows:
+  ios-workflow:
+    name: iOS build
+    instance_type: mac_mini_m1
+    max_build_duration: 60
+    environment:
+      vars:
+        XCODE_PROJECT: "MyApp.xcodeproj"        # replace with your project path
+        XCODE_SCHEME: "MyApp"                   # replace with your scheme name
+        APPLE_ID: $APPLE_ID
+        APP_SPECIFIC_PASSWORD: $APP_SPECIFIC_PASSWORD
+      xcode: latest
+    scripts:
+      - name: Install dependencies
+        script: |
+          brew install cmake ninja
+          # Add more dependency setup here
+      - name: Build iOS
+        script: |
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -sdk iphoneos \
+            -configuration Release \
+            archive -archivePath $PWD/build/MyApp.xcarchive
+    artifacts:
+      - build/MyApp.xcarchive
